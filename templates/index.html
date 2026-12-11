@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investment Trend Predictor</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main>
+  <h1>Investment Trend Predictor</h1>
+  <p class="sub">30 technical indicators, one consensus score. Type a US stock, ETF or major crypto ticker.</p>
+
+  <form id="search-form">
+    <input id="ticker" type="text" placeholder="e.g. AAPL, MSFT, NVDA, SPY, BTC-USD" value="AAPL" autocomplete="off" spellcheck="false">
+    <button type="submit">Analyse</button>
+  </form>
+  <div class="horizons">
+    <button id="btn-short" class="horizon active" type="button">Short-term · daily</button>
+    <button id="btn-long" class="horizon" type="button">Long-term · weekly</button>
+  </div>
+  <p class="hint">Short-term: daily bars, days-to-weeks outlook. Long-term: weekly bars, months-ahead outlook. Try: AAPL, MSFT, NVDA, TSLA, AMZN, META, SPY, QQQ, BTC-USD, ETH-USD.</p>
+
+  <div id="status" class="status">Enter a ticker and press Analyse.</div>
+
+  <section id="result" hidden>
+    <div class="summary">
+      <div>
+        <div id="r-ticker" class="ticker"></div>
+        <div id="r-price" class="price"></div>
+        <div id="r-asof" class="asof"></div>
+      </div>
+      <div class="verdict-box">
+        <div id="r-verdict" class="verdict"></div>
+        <div class="gauge"><div id="r-gauge-fill"></div><span id="r-gauge-mark"></span></div>
+        <div id="r-score" class="score"></div>
+        <div id="r-votes" class="votes"></div>
+      </div>
+    </div>
+
+    <h2>Price chart <span class="small">(SMA 20 / SMA 50, volume)</span></h2>
+    <canvas id="chart" width="900" height="300"></canvas>
+    <div class="legend"><span class="lg price">Price</span><span class="lg sma20">SMA 20</span><span class="lg sma50">SMA 50</span></div>
+
+    <h2>30 indicators</h2>
+    <p class="small">Tap any row for its explanation. +1 = bullish, −1 = bearish, 0 = neutral.</p>
+    <table>
+      <thead><tr><th>Indicator</th><th>Value</th><th>Vote</th></tr></thead>
+      <tbody id="r-indicators"></tbody>
+    </table>
+  </section>
+
+  <footer>
+    <strong>Disclaimer:</strong> These are technical signals only, not financial advice.
+    They do not guarantee what a price will do. Do your own research before investing.
+    Data: Stooq / Yahoo Finance, fetched live at request time and cached for 30 minutes.
+    HKEX tickers such as 0700.HK are not covered.
+  </footer>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
