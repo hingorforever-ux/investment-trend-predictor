@@ -1,10 +1,15 @@
-"""Investment Trend Predictor — standalone Flask app for Render free tier.
+"""Investment Trend Predictor — standalone Flask app.
 
 Live data, no API key, no database:
-- US equities / ETFs: Stooq CSV (https://stooq.com/q/d/l/?s=<ticker>.us&i=d)
-- Crypto (BTC-USD, ETH-USD, ...): Stooq (btcusd / ethusd) first, then
-  Yahoo Finance chart API as a fallback.
+- All tickers (US equities / ETFs and crypto): Yahoo Finance chart API
+  (https://query1.finance.yahoo.com) FIRST — Yahoo is on
+  PythonAnywhere's free allowlist, so this is the primary source.
+- Fallback: Stooq CSV (https://stooq.com/q/d/l/?s=<ticker>.us&i=d).
+  Stooq is NOT on PythonAnywhere's free allowlist, so it is only a
+  fallback for use off PythonAnywhere / if Yahoo fails.
 - Results cached in memory for 30 minutes.
+- requests picks up PythonAnywhere's http_proxy/https_proxy env vars
+  automatically; no proxy is hardcoded here.
 """
 import csv
 import io
@@ -54,7 +59,14 @@ def _fetch_yahoo(ticker):
            f"?range=5y&interval=1d&includePrePost=false")
     r = requests.get(url, headers=UA, timeout=20)
     r.raise_for_status()
-    data = r.json()["chart"]["result"][0]
+    payload = r.json()
+    chart = payload.get("chart", {})
+    if chart.get("error"):
+        raise ValueError(f"Yahoo error for {ticker}: {chart['error']}")
+    results = chart.get("result") or []
+    if not results:
+        raise ValueError(f"Yahoo returned no data for {ticker}")
+    data = results[0]
     ts = data["timestamp"]
     q = data["indicators"]["quote"][0]
     bars = []
@@ -91,18 +103,20 @@ def fetch_bars(ticker):
     if ticker in _cache and now - _cache[ticker][0] < CACHE_TTL:
         return _cache[ticker][1], True
     errors = []
-    # 1) Stooq
+    # 1) Yahoo Finance chart API (no key) — primary.
+    # Yahoo (.yahoo.com / query1.finance.yahoo.com) is on
+    # PythonAnywhere's free allowlist; Stooq is not.
     try:
-        bars = _fetch_stooq(_stooq_symbol(ticker))
-    except Exception as e:  # noqa: BLE001 - fall through to Yahoo
-        errors.append(f"Stooq: {e}")
+        bars = _fetch_yahoo(ticker)
+    except Exception as e:  # noqa: BLE001 - fall through to Stooq
+        errors.append(f"Yahoo: {e}")
         bars = None
-    # 2) Yahoo Finance chart API (no key)
+    # 2) Stooq CSV — fallback only (not allowlisted on PythonAnywhere).
     if bars is None:
         try:
-            bars = _fetch_yahoo(ticker)
+            bars = _fetch_stooq(_stooq_symbol(ticker))
         except Exception as e:  # noqa: BLE001
-            errors.append(f"Yahoo: {e}")
+            errors.append(f"Stooq: {e}")
             raise ValueError("Could not fetch price history for "
                              f"{ticker} ({'; '.join(errors)}). "
                              "Check the ticker — US stocks/ETFs and major "
